@@ -16,12 +16,62 @@ import org.springframework.web.bind.annotation.*;
 
 import static com.jdt17.oauth.service.data.utility.OauthVariable.*;
 
+/**
+ * REST controller for user login authentication.
+ * <p>
+ * Exposes the {@code POST /api/v1/oauth/login} endpoint that accepts user credentials
+ * (email + password) and returns an encrypted JWE token on success.
+ * <p>
+ * <b>Endpoint:</b> {@code POST /api/v1/oauth/login}<br>
+ * <b>Base path:</b> {@link com.jdt17.oauth.service.data.response.RestApiPath#BASE_PATH} +
+ *                  {@link com.jdt17.oauth.service.data.response.RestApiPath#OAUTH_BASE_PATH}
+ * <p>
+ * <b>Request flow:</b>
+ * <pre>
+ * Client POST JSON body (email + password)
+ *        ↓
+ * @Valid triggers Jakarta Bean Validation (email not blank, password not blank + min 4 chars)
+ *        ↓ (if valid)
+ * All inputs + headers wrapped into RequestWrapperDTO
+ *        ↓
+ * Delegated to LoginInterface.login() → LoginImplementation (business logic)
+ *        ↓
+ * RestApiResponse&lt;OauthLoginResponse&gt; returned to client
+ * </pre>
+ * <p>
+ * <b>Validation:</b><br>
+ * The {@code @Valid} annotation on {@code @RequestBody} triggers Jakarta Bean Validation
+ * BEFORE the method body executes. If validation fails, a {@code MethodArgumentNotValidException}
+ * is thrown and caught by {@link com.jdt17.oauth.service.controller.handler.RestControllerAdviceHandler}.
+ * <p>
+ * <b>Headers collected for tracking/logging:</b>
+ * <ul>
+ *   <li>{@code X-User-IP} — Client's IP address</li>
+ *   <li>{@code X-Timezone} — Client's timezone</li>
+ *   <li>{@code X-FCM-Token} — Firebase Cloud Messaging push notification token</li>
+ *   <li>{@code X-Device-Id} — Device identifier</li>
+ *   <li>{@code X-Device-Real} — Real device model info</li>
+ *   <li>{@code X-Device-Platform} — Platform (Android/iOS/Web)</li>
+ *   <li>{@code X-User-Agent} — Browser/app user agent string</li>
+ *   <li>{@code X-Fingerprint} — Device fingerprint for fraud detection</li>
+ * </ul>
+ * <p>
+ * All headers are optional ({@code required = false}) except the request body.
+ * They are passed to the service layer via {@link com.jdt17.oauth.service.data.request.RequestWrapperDTO}
+ * for logging, audit trails, and future security features (rate limiting, device binding).
+ *
+ * @see com.jdt17.oauth.service.service.module.LoginInterface
+ * @see com.jdt17.oauth.service.service.module.LoginImplementation
+ * @see com.jdt17.oauth.service.data.request.OauthLoginRequest
+ * @see com.jdt17.oauth.service.data.request.RequestWrapperDTO
+ */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(RestApiPath.BASE_PATH + RestApiPath.OAUTH_BASE_PATH)
 @Slf4j
 public class LoginController {
 
+    /** Service interface for login logic. Injected via constructor by Lombok's @RequiredArgsConstructor. */
     private final LoginInterface loginInterface;
 
     /**
