@@ -35,7 +35,6 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableWebSecurity
 public class OauthSecurityConfiguration {
-
     /**
      * Configures the HTTP security filter chain.
      * <p>
